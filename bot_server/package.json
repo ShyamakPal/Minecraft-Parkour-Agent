@@ -1,0 +1,13 @@
+{
+  "name": "parkour-bot-server",
+  "version": "1.0.0",
+  "description": "Runs N mineflayer bots (fake Minecraft players) and exposes a batched step/reset API to Python",
+  "type": "commonjs",
+  "dependencies": {
+    "mineflayer": "^4.39.0",
+    "prismarine-viewer": "^1.33.0",
+    "vec3": "^0.2.0",
+    "ws": "^8.23.1"
+  },
+  "private": true
+}

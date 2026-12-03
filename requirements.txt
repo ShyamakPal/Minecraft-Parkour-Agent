@@ -1,0 +1,23 @@
+# Python 3.12 — create the env with:
+#   conda create -n parkour python=3.12 -y && conda activate parkour
+#   pip install -r requirements.txt
+# Node side (Mineflayer bots): cd bot_server && npm ci
+# Verified installing + SB3 PPO/DQN smoke test on macOS arm64, 2026-11-30.
+
+# RL core
+torch==2.15.0
+gymnasium==1.4.0
+stable-baselines3==2.9.2   # library DQN + PPO
+numpy==2.5.5
+
+# Talking to Minecraft
+websockets==17.4           # Python <-> bot_server (Node/Mineflayer)
+mcrcon==0.7.0              # server console commands: build courses, /tp, gamerules
+PyYAML==6.0.4              # course + experiment configs
+
+# Logging / plots
+tensorboard==2.21.0
+matplotlib==3.11.2
+pandas==3.1.2
+tqdm==4.70.1
+rich==15.0.0               # needed for SB3 progress_bar=True
