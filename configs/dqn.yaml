@@ -1,0 +1,21 @@
+# DQN hyperparameters from PLAN.md section 4 (Matthew to tune)
+algo: dqn
+total_timesteps: 1_000_000
+n_envs: 16
+courses: [train_1, train_2, train_3]
+vec_normalize: null
+reward_scale: 0.1          # plan: divide rewards by 10 for DQN
+checkpoint_every: 50_000
+params:
+  learning_rate: 1.0e-4
+  buffer_size: 200_000
+  learning_starts: 10_000
+  batch_size: 256
+  gamma: 0.99
+  train_freq: 1
+  gradient_steps: 4         # max(1, n_envs // 4)
+  target_update_interval: 2_000
+  exploration_fraction: 0.25
+  exploration_final_eps: 0.05
+  max_grad_norm: 10
+  policy_kwargs: {net_arch: [256, 256]}

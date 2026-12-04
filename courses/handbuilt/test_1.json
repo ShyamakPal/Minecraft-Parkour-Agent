@@ -1,0 +1,95 @@
+{
+  "name": "test_1",
+  "description": "Gaps of 2 and 3, then a 1-block gap onto a block one higher",
+  "start": [
+    0.5,
+    1.0,
+    1.5
+  ],
+  "start_yaw": 0,
+  "goal": [
+    0,
+    1,
+    18
+  ],
+  "checkpoints": [
+    [
+      0,
+      0,
+      7
+    ],
+    [
+      0,
+      0,
+      13
+    ]
+  ],
+  "blocks": [
+    {
+      "from": [
+        -1,
+        0,
+        0
+      ],
+      "to": [
+        1,
+        0,
+        3
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        -1,
+        0,
+        6
+      ],
+      "to": [
+        1,
+        0,
+        8
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        -1,
+        0,
+        12
+      ],
+      "to": [
+        1,
+        0,
+        14
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        -1,
+        1,
+        16
+      ],
+      "to": [
+        1,
+        1,
+        19
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        0,
+        1,
+        18
+      ],
+      "to": [
+        0,
+        1,
+        18
+      ],
+      "type": "gold_block"
+    }
+  ],
+  "fail_y": -1
+}

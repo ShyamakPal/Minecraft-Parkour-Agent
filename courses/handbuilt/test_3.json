@@ -1,0 +1,108 @@
+{
+  "name": "test_3",
+  "description": "Platforms offset diagonally (+x,+z) over a lava floor",
+  "start": [
+    0.5,
+    1.0,
+    1.5
+  ],
+  "start_yaw": 0,
+  "goal": [
+    12,
+    0,
+    15
+  ],
+  "checkpoints": [
+    [
+      4,
+      0,
+      7
+    ],
+    [
+      8,
+      0,
+      11
+    ]
+  ],
+  "blocks": [
+    {
+      "from": [
+        -1,
+        0,
+        0
+      ],
+      "to": [
+        1,
+        0,
+        4
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        3,
+        0,
+        6
+      ],
+      "to": [
+        5,
+        0,
+        8
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        7,
+        0,
+        10
+      ],
+      "to": [
+        9,
+        0,
+        12
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        11,
+        0,
+        14
+      ],
+      "to": [
+        13,
+        0,
+        16
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        -2,
+        -1,
+        -1
+      ],
+      "to": [
+        14,
+        -1,
+        17
+      ],
+      "type": "lava"
+    },
+    {
+      "from": [
+        12,
+        0,
+        15
+      ],
+      "to": [
+        12,
+        0,
+        15
+      ],
+      "type": "gold_block"
+    }
+  ],
+  "fail_y": -1
+}

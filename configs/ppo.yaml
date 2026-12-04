@@ -1,0 +1,20 @@
+# PPO hyperparameters from PLAN.md section 4
+algo: ppo
+total_timesteps: 1_000_000
+n_envs: 16
+courses: [train_1, train_2, train_3]
+vec_normalize: {norm_obs: true, norm_reward: true}
+reward_scale: 1.0
+checkpoint_every: 50_000   # env steps
+params:
+  n_steps: 256
+  batch_size: 512
+  n_epochs: 4
+  learning_rate: {linear: 3.0e-4}
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  policy_kwargs: {net_arch: {pi: [256, 256], vf: [256, 256]}}

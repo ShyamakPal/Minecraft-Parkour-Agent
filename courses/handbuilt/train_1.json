@@ -1,0 +1,95 @@
+{
+  "name": "train_1",
+  "description": "Straight line, gaps of 1, 2 and 3 blocks",
+  "start": [
+    0.5,
+    1.0,
+    1.5
+  ],
+  "start_yaw": 0,
+  "goal": [
+    0,
+    0,
+    18
+  ],
+  "checkpoints": [
+    [
+      0,
+      0,
+      6
+    ],
+    [
+      0,
+      0,
+      11
+    ]
+  ],
+  "blocks": [
+    {
+      "from": [
+        -1,
+        0,
+        0
+      ],
+      "to": [
+        1,
+        0,
+        3
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        -1,
+        0,
+        5
+      ],
+      "to": [
+        1,
+        0,
+        7
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        -1,
+        0,
+        10
+      ],
+      "to": [
+        1,
+        0,
+        12
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        -1,
+        0,
+        16
+      ],
+      "to": [
+        1,
+        0,
+        19
+      ],
+      "type": "stone"
+    },
+    {
+      "from": [
+        0,
+        0,
+        18
+      ],
+      "to": [
+        0,
+        0,
+        18
+      ],
+      "type": "gold_block"
+    }
+  ],
+  "fail_y": -1
+}
