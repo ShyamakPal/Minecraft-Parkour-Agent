@@ -48,6 +48,7 @@ class Course:
     fail_y: float
     solid: set[Block] = field(default_factory=set)
     hazard: set[Block] = field(default_factory=set)
+    block_specs: list[dict] = field(default_factory=list)  # raw "blocks" entries, for building in Minecraft
 
     def cell(self, x: int, y: int, z: int) -> float:
         b = (x, y, z)
@@ -61,6 +62,13 @@ class Course:
 
     def cell_at(self, x: float, y: float, z: float) -> float:
         return self.cell(math.floor(x), math.floor(y), math.floor(z))
+
+    def bounds(self) -> tuple[Block, Block]:
+        """(min, max) block corners covering every block and the start position."""
+        cells = self.solid | self.hazard | {self.goal, tuple(int(math.floor(v)) for v in self.start)}
+        lo = tuple(min(c[i] for c in cells) for i in range(3))
+        hi = tuple(max(c[i] for c in cells) for i in range(3))
+        return lo, hi
 
     def path_targets(self) -> list[np.ndarray]:
         """Checkpoint feet positions followed by the goal's."""
@@ -96,6 +104,7 @@ def course_from_dict(d: dict) -> Course:
         fail_y=float(d["fail_y"]),
         solid=solid,
         hazard=hazard - solid,
+        block_specs=list(d["blocks"]),
     )
 
 

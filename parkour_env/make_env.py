@@ -2,17 +2,15 @@
 
 backend="mock"       N MockParkourEnv in an SB3 DummyVecEnv (each wrapped in
                      Monitor, so SB3 logs episode return/length/success)
-backend="minecraft"  Shyamak's ParkourVecEnv (N Mineflayer bots). Expected to
-                     live in parkour_env/vec_env.py and take the same
-                     arguments; infos must carry "event", "course" and, at
-                     episode end, "is_success" + "TimeLimit.truncated" +
-                     "terminal_observation" (PLAN.md section 1).
+backend="minecraft"  ParkourVecEnv (N Mineflayer bots, parkour_env/vec_env.py)
+                     in a VecMonitor. Needs the Paper server and
+                     `node bot_server/index.js --bots >=n_envs` running.
 """
 
 from __future__ import annotations
 
 from stable_baselines3.common.monitor import Monitor
-from stable_baselines3.common.vec_env import DummyVecEnv, VecEnv
+from stable_baselines3.common.vec_env import DummyVecEnv, VecEnv, VecMonitor
 
 
 def make_vec_env(backend: str = "mock", courses: list[str] | None = None, n_envs: int = 8, seed: int = 0) -> VecEnv:
@@ -29,7 +27,7 @@ def make_vec_env(backend: str = "mock", courses: list[str] | None = None, n_envs
         venv.seed(seed)
         return venv
     if backend == "minecraft":
-        from .vec_env import ParkourVecEnv  # Shyamak's, not written yet
+        from .vec_env import ParkourVecEnv
 
-        return ParkourVecEnv(courses=courses, n_envs=n_envs, seed=seed)
+        return VecMonitor(ParkourVecEnv(courses=courses, n_envs=n_envs, seed=seed), info_keywords=("is_success", "course"))
     raise ValueError(f"unknown backend {backend!r}")

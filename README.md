@@ -19,8 +19,8 @@ pytest -q
 `parkour_env/mock_env.py` is a fast pure-Python stand-in for the real backend. It uses
 the same course JSONs, `obs.py`, `reward.py`, 8 actions and 146-dim observation, with
 movement physics close to vanilla (jump 0.42, gravity 0.08, sprint-jump boost 0.2).
-SB3 sees it through the same `make_vec_env()` call, so every script below works with
-`--backend minecraft` once `parkour_env/vec_env.py` exists. Use it to debug agents and
+SB3 sees it through the same `make_vec_env()` call, so every script below also works with
+`--backend minecraft` (see "Running in real Minecraft"). Use it to debug agents and
 eval; final numbers come from Minecraft.
 
 ```bash
@@ -33,6 +33,35 @@ python -m scripts.plot eval results/eval.csv
 A 1M-step PPO run takes about 5 minutes on a laptop CPU in the mock env.
 Override config values from the command line: `--set total_timesteps=200000 n_envs=8`.
 
+## Running in real Minecraft
+
+One-time server setup is in PLAN.md §5–6 (Paper 1.21.4 in `server/`, `online-mode=false`,
+RCON on, `connection-throttle: -1` in bukkit.yml). Then, each session:
+
+```bash
+# 1. Minecraft server
+cd server && java -Xms2G -Xmx4G -jar paper.jar --nogui
+# 2. bot server (another terminal); --bots must be >= n_envs
+cd bot_server && npm ci && node index.js --bots 16
+# 3. checks, in order
+python -m scripts.mc_check yaw                           # forward moves the right way at 0/45/90 deg
+python -m scripts.mc_check rule --course train_1,train_2,train_3 --n-envs 4
+python -m scripts.mc_check bench --n-envs 16             # env steps/s
+# 4. the usual scripts with --backend minecraft
+python -m agents.train_sb3 --config configs/ppo.yaml --backend minecraft --seed 0
+python -m scripts.evaluate --backend minecraft --agents rule_based
+```
+
+The env reads the RCON password from `server/server.properties` (found from a git worktree
+too), or from `PARKOUR_RCON_PASSWORD`; see `parkour_env/mc_config.py` for the other settings.
+On startup it sets gamerules, runs `/tick freeze` (stops lava flowing; players still move),
+builds every course `n_envs` times starting at (1000, 100, 1000), and ops the bots, puts them in
+adventure mode on a no-collision team, and gives them fire resistance. Join with a 1.21.4
+client at `localhost` and `/tp 1000 110 1000` in spectator mode to watch.
+
+Run one training/eval process per bot server: two processes on the same bots or
+the same atlas area would teleport each other's bots.
+
 ## Layout
 
 ```
@@ -43,7 +72,12 @@ parkour_env/
   courses.py     course JSON loader
   mock_env.py    stand-in env for development
   make_env.py    make_vec_env(backend, courses, n_envs, seed)
-  vec_env.py     ParkourVecEnv over the bot server                                    (Shyamak, todo)
+  vec_env.py     ParkourVecEnv over the bot server                                    (Shyamak)
+  events.py      goal / fail checks shared by both backends
+  atlas.py       builds K copies of each course and hands them out on reset
+  rcon.py        server commands (gamerules, bot setup)
+  bot_client.py  WebSocket client for bot_server/index.js
+  mc_config.py   connection settings (env vars / server.properties)
 agents/
   train_sb3.py   SB3 PPO / DQN from configs/*.yaml                                    (Jack / Matthew)
   baselines.py   random, rule-based                                                   (Jack)
@@ -51,8 +85,8 @@ agents/
   reinforce.py   HW2 REINFORCE port                                                   (todo)
 configs/         ppo.yaml, dqn.yaml (hyperparameters from PLAN.md §4)
 courses/handbuilt/  train_1..3.json, test_1..3.json
-scripts/         evaluate.py, plot.py
-bot_server/      Node/Mineflayer bot server                                           (Shyamak)
+scripts/         evaluate.py, plot.py, mc_check.py (Minecraft smoke tests + steps/s)
+bot_server/      index.js: N Mineflayer bots behind one WebSocket                     (Shyamak)
 ```
 
 ## Notes for the real backend

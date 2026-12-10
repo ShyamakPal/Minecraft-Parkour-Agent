@@ -19,12 +19,12 @@ import gymnasium as gym
 import numpy as np
 
 from .courses import Course, TRAIN_COURSES, load_course
+from .events import course_event
 from .obs import build_obs, forward_vec
 from .reward import PathReward
 from .spec import (
     ACTION_KEYS,
     CELL_GOAL,
-    CELL_HAZARD,
     CELL_SOLID,
     MAX_STEPS,
     NUM_ACTIONS,
@@ -167,21 +167,7 @@ class MockParkourEnv(gym.Env):
             self.vel[1] = (self.vel[1] - GRAVITY) * AIR_DRAG
 
     def _event(self) -> str:
-        x, y, z = self.pos
-        c = self.course
-        if c.cell_at(x, y, z) == CELL_HAZARD or (self.on_ground and c.cell_at(x, y - 1, z) == CELL_HAZARD):
-            return "fail"
-        if y < c.fail_y:
-            return "fail"
-        gx, gy, gz = c.goal
-        if (
-            self.on_ground
-            and math.floor(y - 1 + 1e-6) == gy
-            and abs(x - (gx + 0.5)) <= 0.5 + HALF_WIDTH
-            and abs(z - (gz + 0.5)) <= 0.5 + HALF_WIDTH
-        ):
-            return "goal"
-        return "none"
+        return course_event(self.course, self.pos, self.on_ground)
 
     # ------------------------------------------------------------ helpers
     def _obs(self) -> np.ndarray:
