@@ -1,0 +1,35 @@
+algo: ppo
+backend: minecraft
+checkpoint_every: 50000
+courses:
+- train_1
+- train_2
+- train_3
+n_envs: 16
+params:
+  batch_size: 512
+  clip_range: 0.2
+  ent_coef: 0.01
+  gae_lambda: 0.95
+  gamma: 0.99
+  learning_rate:
+    linear: 0.0003
+  max_grad_norm: 0.5
+  n_epochs: 4
+  n_steps: 256
+  policy_kwargs:
+    net_arch:
+      pi:
+      - 256
+      - 256
+      vf:
+      - 256
+      - 256
+  vf_coef: 0.5
+resumed_from: null
+reward_scale: 1.0
+seed: 0
+total_timesteps: 800000
+vec_normalize:
+  norm_obs: true
+  norm_reward: true

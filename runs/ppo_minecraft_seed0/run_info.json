@@ -1,0 +1,27 @@
+{
+  "run": "ppo_minecraft_seed0",
+  "algo": "ppo",
+  "backend": "minecraft",
+  "seed": 0,
+  "config": "configs/ppo.yaml",
+  "courses": [
+    "train_1",
+    "train_2",
+    "train_3"
+  ],
+  "n_envs": 16,
+  "total_timesteps_target": 800000,
+  "resumed_from": null,
+  "git_commit": "de8b0bc",
+  "status": "completed",
+  "started": "2026-12-10T00:38:07",
+  "versions": {
+    "python": "3.12.16",
+    "stable_baselines3": "2.9.2",
+    "torch": "2.15.0"
+  },
+  "finished": "2026-12-10T02:44:42",
+  "wall_seconds": 7591.9,
+  "num_timesteps": 802816,
+  "mean_fps": 105.7
+}

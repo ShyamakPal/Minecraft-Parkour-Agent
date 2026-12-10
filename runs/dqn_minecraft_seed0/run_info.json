@@ -1,0 +1,27 @@
+{
+  "run": "dqn_minecraft_seed0",
+  "algo": "dqn",
+  "backend": "minecraft",
+  "seed": 0,
+  "config": "configs/dqn.yaml",
+  "courses": [
+    "train_1",
+    "train_2",
+    "train_3"
+  ],
+  "n_envs": 16,
+  "total_timesteps_target": 800000,
+  "resumed_from": null,
+  "git_commit": "de8b0bc",
+  "status": "completed",
+  "started": "2026-12-10T00:38:32",
+  "versions": {
+    "python": "3.12.16",
+    "stable_baselines3": "2.9.2",
+    "torch": "2.15.0"
+  },
+  "finished": "2026-12-10T02:34:36",
+  "wall_seconds": 6961.2,
+  "num_timesteps": 800000,
+  "mean_fps": 114.9
+}

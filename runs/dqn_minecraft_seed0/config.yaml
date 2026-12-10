@@ -1,0 +1,29 @@
+algo: dqn
+backend: minecraft
+checkpoint_every: 50000
+courses:
+- train_1
+- train_2
+- train_3
+n_envs: 16
+params:
+  batch_size: 256
+  buffer_size: 200000
+  exploration_final_eps: 0.05
+  exploration_fraction: 0.25
+  gamma: 0.99
+  gradient_steps: 4
+  learning_rate: 0.0001
+  learning_starts: 10000
+  max_grad_norm: 10
+  policy_kwargs:
+    net_arch:
+    - 256
+    - 256
+  target_update_interval: 2000
+  train_freq: 1
+resumed_from: null
+reward_scale: 0.1
+seed: 0
+total_timesteps: 800000
+vec_normalize: null
