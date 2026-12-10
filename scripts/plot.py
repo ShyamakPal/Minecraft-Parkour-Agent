@@ -17,6 +17,11 @@ Outputs (in --out-dir, default results/):
     failure_breakdown.png    eval outcome shares (goal / lava / fall / timeout / other), train vs test
     eval_table.md / .csv     agent x split summary (mean +- std over seeds)
     generalization.png       success on train vs test courses vs training steps (checkpoints)
+    success_overall.png      headline: eval success per agent, train vs test courses (for slides)
+    outcomes_over_training.png  share of goal / lava / fall / timeout episodes vs env steps
+    training_summary.md/.csv steps, wall time, fps, episodes, steps to reach 50% / 80% success
+    course_maps.png          top-down map of every course (data set section)
+    system_diagram.png       block diagram of the training setup
 
 Runs are grouped by name with the "_seed<N>" suffix removed, so seeds of one algorithm
 become one line (mean) with a min-max band, or one bar with a std error bar.
@@ -60,13 +65,20 @@ def _group(run_dirs: list[str]) -> dict[str, list[str]]:
     return groups
 
 
+def _kfmt(ax) -> None:
+    """x axis in environment steps: 200k instead of 200000."""
+    from matplotlib.ticker import FuncFormatter
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 1e6:g}M" if abs(v) >= 1e6 else f"{v / 1e3:g}k" if v else "0"))
+
+
 def _style(ax) -> None:
+    _kfmt(ax)
     ax.grid(alpha=0.3)
     ax.spines[["top", "right"]].set_visible(False)
 
 
-def _save(fig, out: str) -> None:
-    fig.tight_layout()
+def _save(fig, out: str, rect=None) -> None:
+    fig.tight_layout(rect=rect)
     fig.savefig(out, dpi=150)
     plt.close(fig)
     print(f"wrote {out}")
@@ -157,7 +169,99 @@ def plot_per_course(run_dirs: list[str], out: str, window: int = 100) -> None:
     _save(fig, out)
 
 
+def plot_outcomes_over_training(run_dirs: list[str], out: str, window: int = 500) -> None:
+    """Stacked share of goal / lava / fall / timeout over a rolling window of training episodes."""
+    runs = [d for d in run_dirs if read_monitor(d)]
+    if not runs:
+        return
+    fig, axes = plt.subplots(1, len(runs), figsize=(6.5 * len(runs), 3.8), squeeze=False)
+    for ax, d in zip(axes[0], runs):
+        eps = read_monitor(d)
+        kind = []
+        for r in eps:
+            if r["is_success"] == "True":
+                kind.append("goal")
+            elif r.get("event") == "timeout":
+                kind.append("timeout")
+            elif r.get("fail_reason") in ("lava", "fall"):
+                kind.append(r["fail_reason"])
+            else:
+                kind.append("other")
+        k = min(window, len(eps))
+        xs = np.array([r["cum_steps"] for r in eps], dtype=float)[k - 1:]
+        shares = [np.convolve(np.array([x == o for x in kind], dtype=float), np.ones(k) / k, mode="valid")
+                  for o, _ in OUTCOMES]
+        ax.stackplot(xs, *shares, colors=[c for _, c in OUTCOMES], labels=[o for o, _ in OUTCOMES])
+        ax.set(title=f"{os.path.basename(os.path.normpath(d))}: how training episodes end (last {k})",
+               xlabel="environment steps", ylabel="share of episodes", ylim=(0, 1), xlim=(xs[0], xs[-1]))
+        ax.spines[["top", "right"]].set_visible(False)
+        _kfmt(ax)
+    axes[0][-1].legend(frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5))
+    _save(fig, out)
+
+
+def write_training_summary(run_dirs: list[str], out_md: str, out_csv: str, window: int = 100) -> None:
+    import json
+    table = []
+    for d in run_dirs:
+        info = {}
+        if os.path.exists(os.path.join(d, "run_info.json")):
+            with open(os.path.join(d, "run_info.json")) as f:
+                info = json.load(f)
+        eps = read_monitor(d)
+        succ = np.array([r["is_success"] == "True" for r in eps], dtype=float)
+        row = {"run": os.path.basename(os.path.normpath(d)), "algo": info.get("algo", ""),
+               "env_steps": info.get("num_timesteps", eps[-1]["cum_steps"] if eps else 0),
+               "wall_hours": round(info.get("wall_seconds", float("nan")) / 3600, 2),
+               "steps_per_sec": info.get("mean_fps", ""), "bots": info.get("n_envs", ""),
+               "episodes": len(eps), "successes": int(succ.sum())}
+        if len(succ) >= window:
+            rolling = np.convolve(succ, np.ones(window) / window, mode="valid")
+            steps = np.array([r["cum_steps"] for r in eps])[window - 1:]
+            row["final_success_last100"] = round(float(rolling[-1]), 3)
+            row["best_success_last100"] = round(float(rolling.max()), 3)
+            for t in (0.5, 0.8):
+                hit = np.nonzero(rolling >= t)[0]
+                row[f"steps_to_{int(t * 100)}pct"] = int(steps[hit[0]]) if len(hit) else "never"
+        table.append(row)
+    if not table:
+        return
+    keys = list(dict.fromkeys(k for r in table for k in r))
+    with open(out_csv, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=keys)
+        w.writeheader()
+        w.writerows(table)
+    with open(out_md, "w") as f:
+        f.write("| " + " | ".join(keys) + " |\n|" + "---|" * len(keys) + "\n")
+        for r in table:
+            f.write("| " + " | ".join(str(r.get(k, "")) for k in keys) + " |\n")
+    print(f"wrote {out_md} and {out_csv}")
+
+
 # ---------------------------------------------------------------------- eval
+def plot_success_overall(rows, out: str) -> None:
+    """One bar per agent and split: mean success over the courses of that split."""
+    agents = list(dict.fromkeys(r["agent"] for r in rows))
+    fig, ax = plt.subplots(figsize=(7.5, 4.2))
+    width = 0.38
+    for si, (split, color) in enumerate((("train", "#2a6fdb"), ("test", "#e07a1f"))):
+        means = []
+        for a in agents:
+            v = [_num(r["success_rate"]) for r in rows if r["agent"] == a and r["split"] == split]
+            means.append(np.nanmean(v) if v else 0.0)
+        xs = np.arange(len(agents)) + (si - 0.5) * width
+        bars = ax.bar(xs, means, width, color=color, label=f"{split} courses")
+        for b, m in zip(bars, means):
+            ax.text(b.get_x() + b.get_width() / 2, m + 0.015, f"{m:.0%}", ha="center", fontsize=9)
+    ax.set_xticks(range(len(agents)))
+    ax.set_xticklabels(agents)
+    ax.set(ylabel="success rate", ylim=(0, 1.1), title="Evaluation success: training vs unseen test courses")
+    ax.grid(axis="y", alpha=0.3)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(frameon=False)
+    _save(fig, out)
+
+
 def _agent_course_values(rows, col):
     vals: dict[tuple, list[float]] = defaultdict(list)
     for r in rows:
@@ -273,6 +377,7 @@ def plot_eval(csv_path: str, out_dir: str) -> None:
               os.path.join(out_dir, "steps_to_goal.png"))
     if "fail_lava_rate" in rows[0]:
         plot_failures(rows, os.path.join(out_dir, "failure_breakdown.png"))
+    plot_success_overall(rows, os.path.join(out_dir, "success_overall.png"))
     write_table(rows, os.path.join(out_dir, "eval_table.md"), os.path.join(out_dir, "eval_table.csv"))
 
 
@@ -303,6 +408,82 @@ def plot_checkpoints(csv_paths: list[str], out: str) -> None:
     _save(fig, out)
 
 
+# ------------------------------------------------------------------- figures
+def plot_course_maps(out: str) -> None:
+    """Top-down map of every hand-built course: stone, lava, start, checkpoints, goal."""
+    from parkour_env.courses import COURSE_DIR, load_course
+    names = sorted(p[:-5] for p in os.listdir(COURSE_DIR) if p.endswith(".json"))
+    names = [n for n in names if n.startswith("train")] + [n for n in names if not n.startswith("train")]
+    cols = 3
+    fig, axes = plt.subplots((len(names) + cols - 1) // cols, cols, figsize=(4.2 * cols, 4.6 * ((len(names) + cols - 1) // cols)))
+    for ax, name in zip(np.ravel(axes), names):
+        c = load_course(name)
+        (x0, _, z0), (x1, _, z1) = c.bounds()
+        top: dict[tuple, str] = {}
+        for (x, y, z) in c.hazard:
+            top.setdefault((x, z), "lava")
+        for (x, y, z) in c.solid:
+            top[(x, z)] = "stone"
+        grid = np.full((z1 - z0 + 1, x1 - x0 + 1), np.nan)
+        for (x, z), t in top.items():
+            grid[z - z0, x - x0] = {"lava": 0, "stone": 1}[t]
+        from matplotlib.colors import ListedColormap
+        ax.imshow(grid, origin="lower", cmap=ListedColormap(["#d9622b", "#8c8c8c"]), vmin=0, vmax=1,
+                  extent=(x0, x1 + 1, z0, z1 + 1))
+        gx, _, gz = c.goal
+        ax.add_patch(plt.Rectangle((gx, gz), 1, 1, color="#f2c230", label="goal"))
+        for i, (cx, _, cz) in enumerate(c.checkpoints):
+            ax.add_patch(plt.Rectangle((cx + 0.2, cz + 0.2), 0.6, 0.6, fill=False, ec="#2a6fdb", lw=1.5,
+                                       label="checkpoint" if i == 0 else None))
+        ax.plot(c.start[0], c.start[2], "o", color="#2e9e5b", ms=8, label="start")
+        ax.set_facecolor("#dcebf7")  # air: falling through a gap ends the episode
+        ax.set_title(f"{name} ({'train' if name.startswith('train') else 'test'})")
+        ax.set_xlabel("x")
+        ax.set_ylabel("z (forward)")
+        ax.set_aspect("equal")
+    for ax in np.ravel(axes)[len(names):]:
+        ax.axis("off")
+    from matplotlib.patches import Patch
+    handles = [Patch(color="#8c8c8c", label="stone"), Patch(color="#d9622b", label="lava (fail)"),
+               Patch(color="#dcebf7", label="gap (fall = fail)")] + np.ravel(axes)[0].get_legend_handles_labels()[0]
+    fig.legend(handles=handles, loc="lower center", ncol=6, frameon=False)
+    fig.suptitle("Courses, top-down (z = forward; agents start facing +z)")
+    _save(fig, out, rect=(0, 0.04, 1, 1))
+
+
+def plot_system_diagram(out: str) -> None:
+    fig, ax = plt.subplots(figsize=(12, 4.2))
+    ax.axis("off")
+    boxes = {
+        "sb3": (0.02, 0.35, 0.2, 0.3, "Stable-Baselines3\nPPO / DQN\n(PyTorch policy)"),
+        "env": (0.3, 0.35, 0.2, 0.3, "ParkourVecEnv\n(Gymnasium VecEnv)\n145-dim obs, 7 actions,\nreward, termination"),
+        "bots": (0.58, 0.35, 0.18, 0.3, "Bot server (Node.js)\n16 Mineflayer bots\nWebSocket JSON"),
+        "mc": (0.83, 0.35, 0.15, 0.3, "Paper 1.21.4\nMinecraft server"),
+        "rcon": (0.3, 0.0, 0.2, 0.2, "RCON: build course copies,\ngamerules, respawn"),
+        "logs": (0.02, 0.0, 0.2, 0.2, "monitor.csv, progress.csv,\ncheckpoints, eval CSVs"),
+    }
+    for x, y, w, h, text in boxes.values():
+        ax.add_patch(plt.Rectangle((x, y), w, h, fc="#eef3fb", ec="#2a6fdb", lw=1.5))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=9.5)
+
+    def arrow(a, b, label, dy=0.0):
+        ax.annotate("", xy=b, xytext=a, arrowprops=dict(arrowstyle="->", lw=1.4, color="#333"))
+        ax.text((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.04 + dy, label, ha="center", fontsize=8.5, color="#333")
+
+    arrow((0.22, 0.55), (0.3, 0.55), "actions")
+    arrow((0.3, 0.45), (0.22, 0.45), "obs, reward", dy=-0.1)
+    arrow((0.5, 0.55), (0.58, 0.55), "step / reset")
+    arrow((0.58, 0.45), (0.5, 0.45), "per-tick states", dy=-0.1)
+    arrow((0.76, 0.5), (0.83, 0.5), "")
+    arrow((0.4, 0.35), (0.4, 0.2), "")
+    arrow((0.5, 0.1), (0.9, 0.35), "RCON")
+    arrow((0.12, 0.35), (0.12, 0.2), "")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(-0.02, 0.75)
+    ax.set_title("Training setup: one Python process drives 16 bots in real Minecraft (2 game ticks per action)")
+    _save(fig, out)
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -321,6 +502,8 @@ def main() -> None:
     a.add_argument("--eval", default=None)
     a.add_argument("--checkpoints", nargs="*", default=None)
     a.add_argument("--out-dir", default="results")
+    f = sub.add_parser("figures")
+    f.add_argument("--out-dir", default="results")
     args = p.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
     o = args.out_dir
@@ -328,6 +511,11 @@ def main() -> None:
         plot_curves(args.runs, os.path.join(o, "learning_curves.png"))
     if args.cmd in ("courses", "all") and getattr(args, "runs", None):
         plot_per_course(args.runs, os.path.join(o, "learning_per_course.png"))
+        plot_outcomes_over_training(args.runs, os.path.join(o, "outcomes_over_training.png"))
+        write_training_summary(args.runs, os.path.join(o, "training_summary.md"), os.path.join(o, "training_summary.csv"))
+    if args.cmd in ("figures", "all"):
+        plot_course_maps(os.path.join(o, "course_maps.png"))
+        plot_system_diagram(os.path.join(o, "system_diagram.png"))
     if args.cmd == "eval" or (args.cmd == "all" and args.eval):
         plot_eval(args.csv if args.cmd == "eval" else args.eval, o)
     if args.cmd == "checkpoints" or (args.cmd == "all" and args.checkpoints):
