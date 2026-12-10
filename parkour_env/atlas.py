@@ -75,6 +75,7 @@ class CourseAtlas:
         self._warned_full = False
 
     # ------------------------------------------------------------ building
+    # Slots stay force-loaded so a bot teleported there gets its chunks at once.
     def build_commands(self) -> list[str]:
         cmds: list[str] = []
         for s in self.slots:
@@ -95,12 +96,18 @@ class CourseAtlas:
             if not goal_covered:
                 gx, gy, gz = c.goal
                 cmds.append(f"setblock {ox + gx} {oy + gy} {oz + gz} {GOAL_BLOCK}")
-            cmds.append(f"forceload remove {x0} {z0} {x1} {z1}")
         return cmds
 
     # --------------------------------------------------------- allocation
-    def acquire(self, course: str, rng: np.random.Generator) -> int:
+    def acquire(self, course: str, rng: np.random.Generator, preferred_copy: int | None = None) -> int:
+        """Take a free copy of course. preferred_copy keeps each bot in its own column
+        (copy k of every course is in column k), so resets are short teleports into
+        chunks the bot already has instead of trips across the atlas."""
         free = self._free[course]
+        if preferred_copy is not None:
+            for j, sid in enumerate(free):
+                if self.slots[sid].copy == preferred_copy:
+                    return free.pop(j)
         if free:
             return free.pop(int(rng.integers(len(free))))
         if not self._warned_full:
@@ -108,6 +115,11 @@ class CourseAtlas:
             self._warned_full = True
         ids = [i for i, s in enumerate(self.slots) if s.course == course]
         return ids[int(rng.integers(len(ids)))]
+
+    def chunk_box(self, slot_id: int) -> list[int]:
+        """[x0, z0, x1, z1] world blocks the bot needs loaded before it can play this copy."""
+        x0, _, z0, x1, _, z1 = self.slots[slot_id].box
+        return [x0, z0, x1, z1]
 
     def release(self, slot_id: int) -> None:
         s = self.slots[slot_id]

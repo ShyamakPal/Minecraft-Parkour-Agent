@@ -191,13 +191,14 @@ class ParkourVecEnv(VecEnv):
             if name is None:
                 name = self.course_names[int(rng.integers(len(self.course_names)))]
             course = self.courses[name]
-            slot = self.atlas.acquire(name, rng)
+            slot = self.atlas.acquire(name, rng, preferred_copy=i)
             self._slot[i], self._course[i] = slot, course
             start = course.start.copy()
             if self.start_noise > 0:
                 start[[0, 2]] += rng.uniform(-self.start_noise, self.start_noise, 2)
             self._yaw[i] = course.start_yaw % 360
-            items.append({"id": i, "pos": (self.atlas.slots[slot].origin + start).tolist(), "yaw": float(self._yaw[i])})
+            items.append({"id": i, "pos": (self.atlas.slots[slot].origin + start).tolist(), "yaw": float(self._yaw[i]),
+                          "box": self.atlas.chunk_box(slot)})
 
         states = self.client.reset(items)
         for i, s in zip(idxs, states):

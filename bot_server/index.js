@@ -11,7 +11,7 @@
 //       -> {"id":1, "ok":true, "names":[...], "ready":[bool...], "ticks":2}
 //   {"id":2, "cmd":"wait_ready", "n":16, "timeout":120}
 //       -> {"ok":true, "names":[first n names]}       once bots 0..n-1 are in the world
-//   {"id":3, "cmd":"reset", "bots":[{"id":0, "pos":[x,y,z], "yaw":deg}, ...]}
+//   {"id":3, "cmd":"reset", "bots":[{"id":0, "pos":[x,y,z], "yaw":deg, "box":[x0,z0,x1,z1]}, ...]}
 //       -> {"ok":true, "states":[state, ...]}          teleported, settled, controls cleared
 //   {"id":4, "cmd":"step", "bots":[{"id":0, "forward":b, "sprint":b, "jump":b, "yaw":deg}, ...]}
 //       -> {"ok":true, "ticks":[[state_tick1, state_tick2], ...]}   one list per bot
@@ -98,6 +98,8 @@ class BotSlot {
     this.spawns = 0
     this.spawnWaiters = []
     this.closing = false
+    this.resetting = false
+    this.corrections = 0
   }
 
   connect () {
@@ -113,6 +115,14 @@ class BotSlot {
       waiters.forEach((w) => w())
     })
     bot.on('death', () => { this.ready = false })
+    // log server-side position corrections that are not our own /tp
+    bot.on('forcedMove', () => {
+      if (!this.resetting && this.ready) {
+        const p = bot.entity.position
+        this.corrections++
+        console.log(`[${this.name}] server moved the bot to ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`)
+      }
+    })
     bot.on('kicked', (reason) => console.log(`[${this.name}] kicked: ${JSON.stringify(reason)}`))
     bot.on('error', (err) => console.log(`[${this.name}] error: ${err.code || err.message}`))
     bot.on('end', (reason) => {
@@ -144,29 +154,83 @@ class BotSlot {
       on_ground: Boolean(b.entity.onGround),
       alive: true,
       spawns: this.spawns,
+      corrections: this.corrections,
       yaw: vanillaYaw(b.entity.yaw)
     }
   }
 
-  async reset (pos, yawDeg) {
-    await this.waitSpawn(30000)
+  // Wait until every chunk column under box [x0,z0,x1,z1] (the course copy) and
+  // the bot's own column have arrived. Only these matter: the bot never leaves its copy.
+  async waitChunks (box, ms = 60000) {
     const bot = this.bot
-    bot.clearControlStates()
-    const moved = onceEvent(bot, 'forcedMove')
-    const [x, y, z] = pos
-    bot.chat(`/tp @s ${x} ${y} ${z} ${yawDeg} 0`)
-    await withTimeout(moved, 10000, `${this.name} teleport`)
-    bot.entity.velocity.set(0, 0, 0)
-    bot.entity.yaw = mfYaw(yawDeg)
-    bot.entity.pitch = 0
-    await withTimeout(bot.waitForChunksToLoad(), 15000, `${this.name} chunks`)
-    // let it settle onto the start block (normally 1 tick)
-    for (let i = 0; i < 20; i++) {
-      await withTimeout(waitTicks(bot, 1), 2000, `${this.name} settle`)
-      if (bot.entity.onGround) break
+    const p = bot.entity.position
+    const [x0, z0, x1, z1] = box || [p.x, p.z, p.x, p.z]
+    const need = [[p.x, p.z]]
+    for (let x = Math.floor(x0 / 16) * 16; x <= x1; x += 16) {
+      for (let z = Math.floor(z0 / 16) * 16; z <= z1; z += 16) need.push([x, z])
     }
-    bot.entity.velocity.set(0, 0, 0)
-    return this.state()
+    const loaded = () => need.every(([x, z]) => bot.world.getColumnAt({ x, y: 0, z }))
+    const t0 = Date.now()
+    while (!loaded()) {
+      if (Date.now() - t0 > ms) throw new Error(`${this.name}: chunks around ${Math.round(p.x)},${Math.round(p.z)} did not arrive in ${ms / 1000}s`)
+      await sleep(50)
+    }
+  }
+
+  async reset (pos, yawDeg, box) {
+    const [x, y, z] = pos
+    let lastErr = null
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        await this.waitSpawn(30000)
+        const bot = this.bot
+        const near = () => {
+          const p = bot.entity.position
+          return Math.abs(p.x - x) < 1 && Math.abs(p.z - z) < 1 && Math.abs(p.y - y) < 1.5
+        }
+        bot.clearControlStates()
+        this.resetting = true
+        // wait for OUR teleport: a respawn or server correction can also fire forcedMove
+        const arrived = new Promise((resolve) => {
+          const f = () => { if (near()) { bot.removeListener('forcedMove', f); resolve() } }
+          bot.on('forcedMove', f)
+          setTimeout(() => { bot.removeListener('forcedMove', f); resolve() }, 5000)
+        })
+        bot.chat(`/tp @s ${x} ${y} ${z} ${yawDeg} 0`)
+        await arrived
+        if (!near()) throw new Error('teleport did not arrive')
+        bot.entity.velocity.set(0, 0, 0)
+        bot.entity.yaw = mfYaw(yawDeg)
+        bot.entity.pitch = 0
+        await this.waitChunks(box, 10000)
+        // settle onto the start block, and give a late server correction time to show up
+        for (let i = 0; i < 20; i++) {
+          await withTimeout(waitTicks(bot, 1), 2000, 'settle')
+          if (i >= 1 && bot.entity.onGround) break
+        }
+        if (!near() || !bot.entity.onGround) throw new Error('not standing at the start after settling')
+        this.resetting = false
+        bot.entity.velocity.set(0, 0, 0)
+        return this.state()
+      } catch (err) {
+        this.resetting = false
+        lastErr = err
+        const p = this.bot && this.bot.entity && this.bot.entity.position
+        console.log(`[${this.name}] reset attempt ${attempt} failed (${err.message})` +
+          (p ? ` at ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}` : '') + '; retrying')
+      }
+    }
+    throw new Error(`${this.name}: reset failed 4 times: ${lastErr && lastErr.message}`)
+  }
+
+  // park the bot on the spawn platform so it can't fall into the void while idle
+  park () {
+    if (this.alive()) {
+      this.bot.clearControlStates()
+      this.resetting = true // not a server correction, don't log it
+      this.bot.chat('/tp @s 0.5 100 0.5')
+      setTimeout(() => { this.resetting = false }, 2000)
+    }
   }
 
   async step (a, ticks) {
@@ -213,7 +277,7 @@ async function main () {
       return { names: slots.slice(0, n).map((s) => s.name) }
     },
     reset: async (req) => ({
-      states: await Promise.all(req.bots.map((b) => slots[b.id].reset(b.pos, b.yaw)))
+      states: await Promise.all(req.bots.map((b) => slots[b.id].reset(b.pos, b.yaw, b.box)))
     }),
     step: async (req) => ({
       ticks: await Promise.all(req.bots.map((b) => slots[b.id].step(b, opts.ticks)))
@@ -237,7 +301,7 @@ async function main () {
     })
     ws.on('close', () => {
       console.log('python client disconnected')
-      slots.forEach((s) => s.alive() && s.bot.clearControlStates())
+      slots.forEach((s) => s.park())
     })
   })
   console.log(`bot server: ${opts.bots} bots -> ${opts.host}:${opts.port} (${opts.version}), websocket on :${opts.wsPort}`)

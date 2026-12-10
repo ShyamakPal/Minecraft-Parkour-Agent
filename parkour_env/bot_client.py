@@ -40,7 +40,7 @@ class BotClient:
 
     def reset(self, bots: list[dict]) -> list[dict]:
         """bots: [{"id", "pos": [x,y,z] world, "yaw": vanilla degrees}] -> states"""
-        return self.call("reset", bots=bots)["states"]
+        return self.call("reset", recv_timeout=180, bots=bots)["states"]
 
     def step(self, bots: list[dict]) -> list[list[dict]]:
         """bots: [{"id", "forward", "sprint", "jump", "yaw"}] -> per bot, one state per tick"""
