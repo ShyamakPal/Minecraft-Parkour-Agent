@@ -1,13 +1,13 @@
 """Plots and tables for the slides and report (owner: Jack).
 
     python -m scripts.plot all --runs runs/ppo_minecraft_seed* runs/dqn_minecraft_seed* \
-        --eval results/eval.csv --checkpoints results/checkpoints/eval.csv
+        --eval results/eval.csv --checkpoints results/checkpoints_ppo/eval.csv results/checkpoints_dqn/eval.csv
 
 Or one at a time:
     python -m scripts.plot curves runs/ppo_minecraft_seed* runs/dqn_minecraft_seed*
     python -m scripts.plot courses runs/ppo_minecraft_seed* runs/dqn_minecraft_seed*
     python -m scripts.plot eval results/eval.csv
-    python -m scripts.plot checkpoints results/checkpoints/eval.csv
+    python -m scripts.plot checkpoints results/checkpoints_ppo/eval.csv results/checkpoints_dqn/eval.csv
 
 Outputs (in --out-dir, default results/):
     learning_curves.png      success rate, mean return, episode length vs env steps (progress.csv)
@@ -276,8 +276,8 @@ def plot_eval(csv_path: str, out_dir: str) -> None:
     write_table(rows, os.path.join(out_dir, "eval_table.md"), os.path.join(out_dir, "eval_table.csv"))
 
 
-def plot_checkpoints(csv_path: str, out: str) -> None:
-    rows = [r for r in _read(csv_path) if r.get("train_steps", "-") not in ("-", "")]
+def plot_checkpoints(csv_paths: list[str], out: str) -> None:
+    rows = [r for p in csv_paths for r in _read(p) if r.get("train_steps", "-") not in ("-", "")]
     fig, ax = plt.subplots(figsize=(7.5, 4.2))
     for gi, agent in enumerate(dict.fromkeys(r["agent"] for r in rows)):
         for split, style in (("train", "-"), ("test", "--")):
@@ -314,12 +314,12 @@ def main() -> None:
     e.add_argument("csv")
     e.add_argument("--out-dir", default="results")
     k = sub.add_parser("checkpoints")
-    k.add_argument("csv")
+    k.add_argument("csv", nargs="+")
     k.add_argument("--out-dir", default="results")
     a = sub.add_parser("all")
     a.add_argument("--runs", nargs="*", default=[])
     a.add_argument("--eval", default=None)
-    a.add_argument("--checkpoints", default=None)
+    a.add_argument("--checkpoints", nargs="*", default=None)
     a.add_argument("--out-dir", default="results")
     args = p.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)

@@ -60,7 +60,65 @@ adventure mode on a no-collision team, and gives them fire resistance. Join with
 client at `localhost` and `/tp 1000 110 1000` in spectator mode to watch.
 
 Run one training/eval process per bot server: two processes on the same bots or
-the same atlas area would teleport each other's bots.
+the same atlas area would teleport each other's bots. To run two at once (e.g. PPO and DQN),
+start a second bot server with its own bot names and port, and point the second process at it
+and at its own part of the world:
+
+```bash
+node index.js --bots 16 --prefix dqn_ --ws-port 8766
+PARKOUR_WS_URL=ws://localhost:8766 PARKOUR_ATLAS_ORIGIN=1000,100,3000 python -m ...
+```
+
+## The real run (PPO + DQN in parallel, ~2.6 h)
+
+Tested 2026-12-10: two 16-bot runs side by side each keep ~84 env steps/s with no position
+corrections, so 800k steps each take ~2.6 h. Use 6 terminal tabs (all from the repo root
+unless noted, `conda activate parkour` in the Python ones):
+
+```bash
+# 1. Minecraft server
+cd server && java -Xms2G -Xmx4G -jar paper.jar --nogui
+# 2. bot server for PPO
+cd bot_server && node index.js --bots 16
+# 3. bot server for DQN
+cd bot_server && node index.js --bots 16 --prefix dqn_ --ws-port 8766
+# 4. PPO
+python -m agents.train_sb3 --config configs/ppo.yaml --backend minecraft --seed 0
+# 5. DQN (its own bots and its own part of the world)
+PARKOUR_WS_URL=ws://localhost:8766 PARKOUR_ATLAS_ORIGIN=1000,100,3000 \
+    python -m agents.train_sb3 --config configs/dqn.yaml --backend minecraft --seed 0
+# 6. watch: tensorboard --logdir runs   (or /tp 1000 110 1000 in spectator mode)
+```
+
+**If a run crashes or you stop it,** `model.zip` is still saved. Continue it from the newest
+checkpoint (saved every 50k steps) with the same command plus `--resume runs/<run name>`; the
+rest is logged into `runs/<run name>/resume1/` and the plots merge it automatically.
+
+**What each run saves** (`runs/ppo_minecraft_seed0/`, `runs/dqn_minecraft_seed0/`):
+`model.zip`, `vecnormalize.pkl` (PPO), `checkpoints/` (every 50k steps), `progress.csv`
+(100-episode rolling success / return / length, losses, fps per update), `monitor.csv` (every
+episode: return, steps, seconds, success, course, goal/fail/timeout, lava/fall),
+`run_info.json` (status, wall time, fps, git commit), `config.yaml`, tensorboard events.
+
+**After training** (training stopped; the bot servers can stay up):
+
+```bash
+# final models + baselines, 100 episodes on each of the 6 courses (~30-45 min)
+python -m scripts.evaluate --backend minecraft --n-envs 16 \
+    --agents random rule_based ppo=runs/ppo_minecraft_seed0 dqn=runs/dqn_minecraft_seed0
+# generalization curve: checkpoints every 100k steps, 20 episodes per course.
+# PPO and DQN in parallel on the two bot servers (~30 min)
+python -m scripts.evaluate --backend minecraft --n-envs 16 --checkpoints runs/ppo_minecraft_seed0 \
+    --every 100000 --episodes 20 --out-dir results/checkpoints_ppo
+PARKOUR_WS_URL=ws://localhost:8766 PARKOUR_ATLAS_ORIGIN=1000,100,3000 \
+    python -m scripts.evaluate --backend minecraft --n-envs 16 --checkpoints runs/dqn_minecraft_seed0 \
+    --every 100000 --episodes 20 --out-dir results/checkpoints_dqn
+# all figures + the results table
+python -m scripts.plot all --runs runs/ppo_minecraft_seed0 runs/dqn_minecraft_seed0 \
+    --eval results/eval.csv --checkpoints results/checkpoints_ppo/eval.csv results/checkpoints_dqn/eval.csv
+```
+
+`runs/` and `results/` are git-ignored: **copy them somewhere safe** (zip, Drive) once done.
 
 ## Layout
 

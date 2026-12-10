@@ -1,6 +1,6 @@
 # DQN hyperparameters from PLAN.md section 4 (Matthew to tune)
 algo: dqn
-total_timesteps: 1_000_000
+total_timesteps: 800_000   # ~2.6 h at ~84 steps/s with 16 bots
 n_envs: 16
 courses: [train_1, train_2, train_3]
 vec_normalize: null
