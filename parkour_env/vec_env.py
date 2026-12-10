@@ -28,7 +28,7 @@ from stable_baselines3.common.vec_env import VecEnv
 from .atlas import CourseAtlas
 from .bot_client import BotClient
 from .courses import TRAIN_COURSES, Course, load_course
-from .events import course_event
+from .events import course_outcome
 from .mc_config import MCConfig
 from .obs import build_obs
 from .rcon import Rcon, bot_respawn_commands, bot_setup_commands, world_setup_commands
@@ -123,13 +123,14 @@ class ParkourVecEnv(VecEnv):
         infos: list[dict] = []
         to_reset = []
         for i in range(n):
-            event = "none"
+            event, reason = "none", "none"
             for s in ticks[i]:
                 if not s.get("alive", True):
-                    event = "fail"  # died, stalled or disconnected: keep the last good position
+                    # died, stalled or disconnected: keep the last good position
+                    event, reason = "fail", "stalled" if s.get("stalled") else "dead"
                     break
                 self._absorb(i, s)
-                event = course_event(self._course[i], self._pos[i], self._on_ground[i])
+                event, reason = course_outcome(self._course[i], self._pos[i], self._on_ground[i])
                 if event != "none":
                     break
             self._steps[i] += 1
@@ -143,6 +144,7 @@ class ParkourVecEnv(VecEnv):
             info = {"event": event, "course": self._course[i].name, "steps": int(self._steps[i])}
             if terminated or truncated:
                 info["is_success"] = event == "goal"
+                info["fail_reason"] = reason if event == "fail" else "none"
                 info["terminal_observation"] = obs[i].copy()
                 info["TimeLimit.truncated"] = bool(truncated)
                 dones[i] = True

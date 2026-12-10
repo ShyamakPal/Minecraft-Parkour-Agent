@@ -19,7 +19,7 @@ import gymnasium as gym
 import numpy as np
 
 from .courses import Course, TRAIN_COURSES, load_course
-from .events import course_event
+from .events import course_outcome
 from .obs import build_obs, forward_vec
 from .reward import PathReward
 from .spec import (
@@ -167,7 +167,8 @@ class MockParkourEnv(gym.Env):
             self.vel[1] = (self.vel[1] - GRAVITY) * AIR_DRAG
 
     def _event(self) -> str:
-        return course_event(self.course, self.pos, self.on_ground)
+        event, self.fail_reason = course_outcome(self.course, self.pos, self.on_ground)
+        return event
 
     # ------------------------------------------------------------ helpers
     def _obs(self) -> np.ndarray:
@@ -187,4 +188,5 @@ class MockParkourEnv(gym.Env):
         info = {"event": event, "course": self.course.name, "steps": self.steps}
         if event != "none":
             info["is_success"] = event == "goal"
+            info["fail_reason"] = getattr(self, "fail_reason", "none") if event == "fail" else "none"
         return info
