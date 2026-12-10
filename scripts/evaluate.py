@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import csv
 import glob
+import json
 import os
 import re
 
@@ -79,7 +80,13 @@ def checkpoint_specs(run_dir: str, every: int) -> list[str]:
             picked.append(s)
             last = s
     specs = [f"{algo}={run_dir}@{s}" for s in picked]
-    if os.path.exists(os.path.join(run_dir, "model.zip")):
+    # the final model, unless it is the same as the last checkpoint
+    final_steps = None
+    info = os.path.join(run_dir, "run_info.json")
+    if os.path.exists(info):
+        with open(info) as f:
+            final_steps = json.load(f).get("num_timesteps")
+    if os.path.exists(os.path.join(run_dir, "model.zip")) and final_steps not in found[-1:]:
         specs.append(f"{algo}={run_dir}")
     return specs
 
