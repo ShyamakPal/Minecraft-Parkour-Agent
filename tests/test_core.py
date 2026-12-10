@@ -16,7 +16,7 @@ ALL = TRAIN_COURSES + TEST_COURSES
 
 
 def test_obs_dim_matches_plan():
-    assert OBS_DIM == 146
+    assert OBS_DIM == 145
 
 
 def test_courses_load():

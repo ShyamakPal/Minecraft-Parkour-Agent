@@ -22,3 +22,6 @@ checkpoints/
 # Eval output (regenerate with scripts/evaluate.py + plot.py)
 results/
 .pytest_cache/
+
+# Personal notes
+PRE_RUN_CHECKLIST.md

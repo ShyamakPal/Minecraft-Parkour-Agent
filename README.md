@@ -17,7 +17,7 @@ pytest -q
 ## Working before the bot server is ready: the mock env
 
 `parkour_env/mock_env.py` is a fast pure-Python stand-in for the real backend. It uses
-the same course JSONs, `obs.py`, `reward.py`, 8 actions and 146-dim observation, with
+the same course JSONs, `obs.py`, `reward.py`, 7 actions and 145-dim observation, with
 movement physics close to vanilla (jump 0.42, gravity 0.08, sprint-jump boost 0.2).
 SB3 sees it through the same `make_vec_env()` call, so every script below also works with
 `--backend minecraft` (see "Running in real Minecraft"). Use it to debug agents and
@@ -66,7 +66,7 @@ the same atlas area would teleport each other's bots.
 
 ```
 parkour_env/
-  spec.py        locked obs/action/reward spec (PLAN.md §2): 8 actions, 146-dim obs
+  spec.py        locked obs/action/reward spec (PLAN.md §2): 7 actions, 145-dim obs
   obs.py         build_obs(): 5x5x5 grid, checkpoint/goal/velocity in agent frame, ...  (Matthew)
   reward.py      potential-based reward along the checkpoint path                     (Matthew)
   courses.py     course JSON loader

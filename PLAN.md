@@ -76,13 +76,13 @@ server/  runs/  checkpoints/   # git-ignored (done)
 | Velocity (agent frame) | 3 | |
 | onGround, sprinting | 2 | |
 | Sub-block position, forward & lateral | 2 | **Key for jump timing** (jump at the edge) |
-| Previous action one-hot | 8 | |
+| Previous action one-hot | 7 | |
 
 **Grid consequence for courses:** forward 0..4 means the agent standing on the edge can see a landing block **at most 4 cells ahead, so 3-block gaps max**. That's also the reliable sprint-jump limit, so cap gaps at 3. Be ready for a slide question about it ("why not 4-block jumps?").
 
-### Actions: Discrete(8), each held for 2 ticks
-`0 noop · 1 forward · 2 sprint · 3 forward-jump · 4 sprint-jump · 5 turn-left 45° · 6 turn-right 45° · 7 jump-in-place`
-(The slides list walk, jump, sprint, turn L/R, sprint-jump. Noop and jump-in-place are cheap extras; drop them if you want to match the slides exactly.)
+### Actions: Discrete(7), each held for 2 ticks
+`0 noop · 1 forward · 2 sprint · 3 forward-jump · 4 sprint-jump · 5 turn-left 45° · 6 turn-right 45°`
+(The slides list walk, jump, sprint, turn L/R, sprint-jump. Jump-in-place was dropped on 2026-12-09 because forward-jump and sprint-jump cover it. Noop stays because it is the only way to slow down before an edge.)
 
 ### Reward (divide by 10 before giving it to DQN, or use a `VecNormalize(norm_reward=True)` wrapper for PPO)
 | Term | Value |

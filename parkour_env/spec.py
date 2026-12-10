@@ -17,7 +17,8 @@ from enum import IntEnum
 
 
 # ---------------------------------------------------------------------------
-# Actions: Discrete(8), each held for TICKS_PER_ACTION game ticks
+# Actions: Discrete(7), each held for TICKS_PER_ACTION game ticks.
+# (JUMP_IN_PLACE was dropped 2026-12-09: forward-jump and sprint-jump cover it.)
 # ---------------------------------------------------------------------------
 class Action(IntEnum):
     NOOP = 0
@@ -27,7 +28,6 @@ class Action(IntEnum):
     SPRINT_JUMP = 4
     TURN_LEFT = 5
     TURN_RIGHT = 6
-    JUMP_IN_PLACE = 7
 
 
 NUM_ACTIONS = len(Action)
@@ -42,7 +42,6 @@ ACTION_KEYS = {
     Action.SPRINT_JUMP: (True, True, True),
     Action.TURN_LEFT: (False, False, False),
     Action.TURN_RIGHT: (False, False, False),
-    Action.JUMP_IN_PLACE: (False, False, True),
 }
 
 TURN_DEGREES = 45
@@ -70,7 +69,7 @@ V_HEAD = 3
 LAT_CENTER = 2
 
 # ---------------------------------------------------------------------------
-# Observation layout (146 floats)
+# Observation layout (145 floats)
 # ---------------------------------------------------------------------------
 _sizes = [
     ("grid", 125),
