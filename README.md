@@ -115,7 +115,7 @@ PARKOUR_WS_URL=ws://localhost:8766 PARKOUR_ATLAS_ORIGIN=1000,100,3000 \
     --every 100000 --episodes 20 --out-dir results/checkpoints_dqn
 # all figures + the results table
 python -m scripts.plot all --runs runs/ppo_minecraft_seed0 runs/dqn_minecraft_seed0 \
-    --eval results/eval.csv --checkpoints results/checkpoints_ppo/eval.csv results/checkpoints_dqn/eval.csv
+    --eval results/eval.csv --checkpoints results/checkpoints_ppo/eval.csv results/checkpoints_dqn/eval.csv results/eval.csv
 ```
 
 `runs/` and `results/` are git-ignored: **copy them somewhere safe** (zip, Drive) once done.

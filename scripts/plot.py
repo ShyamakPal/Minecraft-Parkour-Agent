@@ -1,7 +1,7 @@
 """Plots and tables for the slides and report (owner: Jack).
 
     python -m scripts.plot all --runs runs/ppo_minecraft_seed* runs/dqn_minecraft_seed* \
-        --eval results/eval.csv --checkpoints results/checkpoints_ppo/eval.csv results/checkpoints_dqn/eval.csv
+        --eval results/eval.csv --checkpoints results/checkpoints_ppo/eval.csv results/checkpoints_dqn/eval.csv results/eval.csv
 
 Or one at a time:
     python -m scripts.plot curves runs/ppo_minecraft_seed* runs/dqn_minecraft_seed*

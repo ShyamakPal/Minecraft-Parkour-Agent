@@ -86,7 +86,7 @@ def checkpoint_specs(run_dir: str, every: int) -> list[str]:
     if os.path.exists(info):
         with open(info) as f:
             final_steps = json.load(f).get("num_timesteps")
-    if os.path.exists(os.path.join(run_dir, "model.zip")) and final_steps not in found[-1:]:
+    if os.path.exists(os.path.join(run_dir, "model.zip")) and final_steps not in picked:
         specs.append(f"{algo}={run_dir}")
     return specs
 
