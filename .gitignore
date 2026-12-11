@@ -25,3 +25,7 @@ results/
 
 # Personal notes
 PRE_RUN_CHECKLIST.md
+
+# Canvas submission build output (python submission/build.py)
+submission/project/
+submission/project.zip
