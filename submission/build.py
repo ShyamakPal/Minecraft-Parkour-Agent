@@ -39,6 +39,7 @@ SRC = [  # (repo path, path under project/src)
     ("pytest.ini", "pytest.ini"),
     ("README.md", "README_repo.md"),
     ("PLAN.md", "PLAN.md"),
+    ("server_config", "server_config"),
 ]
 
 

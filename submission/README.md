@@ -69,6 +69,11 @@ Minecraft bot server (Node.js, `src/bot_server/`):
 - `src/bot_server/package.json`: Node dependencies (mineflayer, prismarine-viewer, vec3, ws).
 - `src/bot_server/package-lock.json`: exact versions of those dependencies.
 
+Minecraft server config (`src/server_config/`; the server itself is not included, see its README):
+- `src/server_config/README.md`: how to set up the Paper 1.21.4 server and why each setting was changed.
+- `src/server_config/server.properties`: our server settings (void world, RCON, offline bots), RCON password removed.
+- `src/server_config/bukkit.yml`: Bukkit settings, with the login throttle turned off so 16 bots can join at once.
+
 Other:
 - `src/requirements.txt`: Python packages and versions.
 - `src/pytest.ini`: pytest settings.
