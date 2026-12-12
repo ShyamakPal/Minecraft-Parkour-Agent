@@ -26,6 +26,6 @@ results/
 # Personal notes
 PRE_RUN_CHECKLIST.md
 
-# Canvas submission build output (python submission/build.py)
-submission/project/
-submission/project.zip
+# the Canvas submission: the zip and the notebook's models are kept in git
+!/project.zip
+!/project/data/models/*.zip

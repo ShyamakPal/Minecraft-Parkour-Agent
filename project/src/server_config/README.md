@@ -4,7 +4,7 @@ The server itself (Paper jar, Mojang server code, worlds, logs) is not included:
 redistributing it, and it is 300+ MB. These are the config files we changed; everything else is Paper's default.
 
 1. Install Java 21 and download Paper 1.21.4 from https://papermc.io/downloads/paper into a folder `server/`
-   next to `parkour_env/`.
+   at the repo root (any folder above `parkour_env/` works; the env searches upward for it).
 2. Run it once (`java -jar paper.jar --nogui`), set `eula=true` in `eula.txt` (accepting Mojang's EULA).
 3. Copy `server.properties` and `bukkit.yml` from this folder into `server/`, and set `rcon.password` to a
    password of your own (the env reads it from there, or from `PARKOUR_RCON_PASSWORD`).

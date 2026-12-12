@@ -47,6 +47,7 @@ Scripts (`src/scripts/`):
 - `src/scripts/evaluate.py`: evaluates all agents (and checkpoints) on the train and test courses, writes the eval CSVs.
 - `src/scripts/plot.py`: makes every figure and table in the report and presentation.
 - `src/scripts/mc_check.py`: step-by-step checks that the Minecraft backend works (movement, yaw, timing).
+- `src/scripts/build_submission.py`: rebuilds data/, runs this notebook, exports project.html and makes project.zip.
 
 Tests (`src/tests/`):
 - `src/tests/__init__.py`: package marker.

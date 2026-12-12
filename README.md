@@ -2,19 +2,31 @@
 
 CS 175: DQN and PPO agents that run parkour courses in real Minecraft (Paper 1.21.4
 server + Mineflayer bots), tested on courses they never trained on.
-Results, figures and tables are in [results/](results/README.md); the trained runs are in `runs/`.
+```
+project.zip        the Canvas submission (built from project/)
+README.md          this file
+project/
+  README.md        what each submitted file is
+  project.ipynb    demo notebook (+ project.html with its outputs)
+  data/            models and result CSVs the notebook loads (< 5 MB)
+  src/             all code; also runs/ (trained models, logs) and results/ (figures, tables), not zipped
+```
+
+Results, figures and tables are in [project/src/results/](project/src/results/README.md); the trained runs are
+in `project/src/runs/`. **Run every command below from `project/src/`.**
 
 ## Setup
 
 ```bash
+cd project/src
 conda create -n parkour python=3.12 -y && conda activate parkour
 pip install -r requirements.txt
 pytest -q
 cd bot_server && npm ci        # Node >= 18
 ```
 
-The Minecraft side also needs Java 21, a Paper 1.21.4 server in `server/` (git-ignored; set up as in
-[server_config/README.md](server_config/README.md)) and, to watch, a Minecraft 1.21.4 client
+The Minecraft side also needs Java 21, a Paper 1.21.4 server in `server/` at the repo root (git-ignored; set up as in
+[server_config/README.md](project/src/server_config/README.md)) and, to watch, a Minecraft 1.21.4 client
 (Multiplayer, Direct Connect `localhost`).
 
 ## Design
@@ -61,7 +73,7 @@ the same course JSONs, `obs.py`, `reward.py`, 7 actions and 145-dim observation,
 movement physics close to vanilla (jump 0.42, gravity 0.08, sprint-jump boost 0.2).
 SB3 sees it through the same `make_vec_env()` call, so every script below also works with
 `--backend minecraft` (see "Running in real Minecraft"). We used it to debug agents and
-evaluation; it is also what `submission/project.ipynb` runs the trained models in. All
+evaluation; it is also what `project/project.ipynb` runs the trained models in. All
 reported numbers come from Minecraft.
 
 ```bash
@@ -76,12 +88,12 @@ Override config values from the command line: `--set total_timesteps=200000 n_en
 
 ## Running in real Minecraft
 
-One-time server setup is in [server_config/README.md](server_config/README.md) (Paper 1.21.4
-in `server/`, `online-mode=false`, RCON on, `connection-throttle: -1` in bukkit.yml). Then, each session:
+One-time server setup is in [server_config/README.md](project/src/server_config/README.md) (Paper 1.21.4
+in `server/` at the repo root, `online-mode=false`, RCON on, `connection-throttle: -1` in bukkit.yml). Then, each session:
 
 ```bash
 # 1. Minecraft server
-cd server && java -Xms2G -Xmx4G -jar paper.jar --nogui
+cd ../../server && java -Xms2G -Xmx4G -jar paper.jar --nogui
 # 2. bot server (another terminal); --bots must be >= n_envs
 cd bot_server && npm ci && node index.js --bots 16
 # 3. checks, in order
@@ -112,12 +124,12 @@ PARKOUR_WS_URL=ws://localhost:8766 PARKOUR_ATLAS_ORIGIN=1000,100,3000 python -m 
 ## The real run (PPO + DQN in parallel, ~2 h)
 
 Two 16-bot runs side by side each kept ~105-115 env steps/s with no position corrections, so
-800k steps took 2.1 h (PPO) and 1.9 h (DQN). Use 6 terminal tabs (all from the repo root
+800k steps took 2.1 h (PPO) and 1.9 h (DQN). Use 6 terminal tabs (all from `project/src/`
 unless noted, `conda activate parkour` in the Python ones):
 
 ```bash
 # 1. Minecraft server
-cd server && java -Xms2G -Xmx4G -jar paper.jar --nogui
+cd ../../server && java -Xms2G -Xmx4G -jar paper.jar --nogui
 # 2. bot server for PPO
 cd bot_server && node index.js --bots 16
 # 3. bot server for DQN
@@ -160,7 +172,10 @@ python -m scripts.plot all --runs runs/ppo_minecraft_seed0 runs/dqn_minecraft_se
 
 `runs/` and `results/` are git-ignored; the final runs and results were added with `git add -f`.
 
-## Layout
+**Rebuild the submission** (`project/data/`, the notebook's outputs, `project.html`, `project.zip`):
+`python -m scripts.build_submission`.
+
+## Code layout (`project/src/`)
 
 ```
 parkour_env/
@@ -187,5 +202,4 @@ bot_server/      index.js: N Mineflayer bots behind one WebSocket               
 server_config/   our server.properties (RCON password removed), bukkit.yml, setup steps
 results/         evaluation CSVs, figures and tables for the report (see results/README.md)
 runs/            the final PPO and DQN runs: models, checkpoints, training logs
-submission/      Canvas submission: project.ipynb, its README, build.py (makes project.zip)
 ```
