@@ -1,4 +1,4 @@
-"""Reward (owner: Matthew). Draft that follows PLAN.md section 2.
+"""Reward (owner: Matthew).
 
 reward = REWARD_STEP                         every step
        + gamma * phi(s') - phi(s)            potential-based progress

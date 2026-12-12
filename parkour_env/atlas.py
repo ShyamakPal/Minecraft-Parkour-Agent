@@ -1,5 +1,5 @@
-"""Course atlas: every course built K times in a grid, once, at startup
-(PLAN.md section 1). On reset a bot takes a free copy of its course and is
+"""Course atlas: every course built K times in a grid, once, at startup.
+On reset a bot takes a free copy of its course and is
 teleported to that copy's start; nothing is rebuilt during training.
 
 Layout: course r (in the order given) gets row r, copy k gets column k. Each

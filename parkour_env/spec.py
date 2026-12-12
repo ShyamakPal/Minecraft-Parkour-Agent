@@ -1,4 +1,4 @@
-"""The locked observation / action / reward spec from PLAN.md section 2.
+"""The observation / action / reward spec (see the README's Design section).
 
 Everything (obs.py, reward.py, the real ParkourVecEnv, the mock env, agents,
 baselines) imports from here, so a change to the spec happens in one place.
@@ -18,7 +18,7 @@ from enum import IntEnum
 
 # ---------------------------------------------------------------------------
 # Actions: Discrete(7), each held for TICKS_PER_ACTION game ticks.
-# (JUMP_IN_PLACE was dropped 2026-12-09: forward-jump and sprint-jump cover it.)
+# No jump-in-place: forward-jump and sprint-jump cover it.
 # ---------------------------------------------------------------------------
 class Action(IntEnum):
     NOOP = 0
@@ -56,7 +56,7 @@ GRID_VERT = 5  # index 0..4 -> feet-2, under feet, feet, head, above head
 GRID_FWD = 5   # index 0..4 -> 0..+4 blocks ahead (0 = own column)
 GRID_SHAPE = (GRID_LAT, GRID_VERT, GRID_FWD)
 
-# scalar coding from the plan
+# scalar coding of each grid cell
 CELL_AIR = 0.0
 CELL_SOLID = 1.0
 CELL_HAZARD = -1.0

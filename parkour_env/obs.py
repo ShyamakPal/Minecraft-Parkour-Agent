@@ -1,6 +1,5 @@
-"""Observation builder (owner: Matthew). Draft that follows PLAN.md section 2,
-written so the mock env and baselines could be built now. Replace or edit freely;
-the spec itself (sizes, order, scaling) lives in spec.py.
+"""Observation builder (owner: Matthew). The layout itself (sizes, order,
+scaling) lives in spec.py.
 
 Everything here is a pure function of the bot's state plus a block lookup, so the
 same code serves the mock env and the real ParkourVecEnv.

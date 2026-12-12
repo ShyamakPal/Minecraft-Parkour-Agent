@@ -1,4 +1,4 @@
-"""Course JSON loader (format from PLAN.md section 3).
+"""Course JSON loader. Format:
 
 {
   "name": "train_1",

@@ -25,7 +25,7 @@ from parkour_env.spec import (
 )
 
 # Jump once the agent is past the middle of its block (sub-block forward > EDGE).
-# Tuned on the mock env: 0.0 clears all six draft courses, 0.2 already misses
+# Tuned on the mock env: 0.0 clears all six courses there, 0.2 already misses
 # many jumps because one 2-tick sprint step covers ~0.56 blocks.
 EDGE = 0.0
 

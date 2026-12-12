@@ -15,7 +15,7 @@ from parkour_env.spec import (
 ALL = TRAIN_COURSES + TEST_COURSES
 
 
-def test_obs_dim_matches_plan():
+def test_obs_dim_matches_spec():
     assert OBS_DIM == 145
 
 
@@ -93,6 +93,6 @@ def test_prev_action_one_hot():
 
 
 def test_rule_based_clears_training_courses():
-    # sanity check that the draft courses are possible in the mock physics
+    # sanity check that the training courses are possible in the mock physics
     for c in TRAIN_COURSES:
         assert evaluate_course(RuleBasedAgent(), c, episodes=20)["success_rate"] >= 0.8, c

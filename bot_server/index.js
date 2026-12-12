@@ -1,5 +1,5 @@
 // Bot server: logs N Mineflayer bots into the Paper server and lets Python
-// step all of them with one WebSocket message (PLAN.md section 1).
+// step all of them with one WebSocket message.
 //
 //   node bot_server/index.js --bots 16
 //

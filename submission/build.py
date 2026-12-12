@@ -38,7 +38,6 @@ SRC = [  # (repo path, path under project/src)
     ("requirements.txt", "requirements.txt"),
     ("pytest.ini", "pytest.ini"),
     ("README.md", "README_repo.md"),
-    ("PLAN.md", "PLAN.md"),
     ("server_config", "server_config"),
 ]
 
@@ -46,7 +45,7 @@ SRC = [  # (repo path, path under project/src)
 def copy(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if src.is_dir():
-        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"))
+        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", ".DS_Store"))
     else:
         shutil.copy2(src, dst)
 
@@ -104,6 +103,8 @@ def main() -> None:
     print(f"notebook executed in {time.time() - t:.1f} s (including kernel start)")
     subprocess.run([sys.executable, "-m", "jupyter", "nbconvert", "--to", "html", "project.ipynb"], cwd=OUT, check=True)
 
+    for junk in OUT.rglob(".DS_Store"):  # Finder adds these when the folder is opened
+        junk.unlink()
     # every file in project/ must be listed in README.md
     readme = (OUT / "README.md").read_text()
     top = sorted({p.relative_to(OUT).parts[0] if p.parent == OUT else "/".join(p.relative_to(OUT).parts[:2])

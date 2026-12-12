@@ -5,8 +5,7 @@
     PARKOUR_RCON_PORT       RCON port               (default: rcon.port in server.properties, else 25575)
     PARKOUR_RCON_PASSWORD   RCON password           (default: rcon.password in server.properties)
     PARKOUR_SERVER_DIR      folder with server.properties (default: the first server/ folder
-                            found in the repo or a parent folder, so a git worktree finds
-                            the main checkout's server)
+                            found in the repo or a parent folder)
     PARKOUR_ATLAS_ORIGIN    "x,y,z" corner where courses are built (default 1000,100,1000)
     PARKOUR_FREEZE_TICKS    1/0: run /tick freeze so lava doesn't flow (default 1).
                             Players are not frozen, so bots move normally.

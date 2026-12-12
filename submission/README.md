@@ -77,5 +77,4 @@ Minecraft server config (`src/server_config/`; the server itself is not included
 Other:
 - `src/requirements.txt`: Python packages and versions.
 - `src/pytest.ini`: pytest settings.
-- `src/README_repo.md`: our repository README: setup, running the Minecraft server and bots, training and evaluation commands.
-- `src/PLAN.md`: design document: environment, observation, action and reward spec, course format, server setup.
+- `src/README_repo.md`: our repository README: design (observation, actions, reward, courses), setup, and the commands for training and evaluation in Minecraft.
