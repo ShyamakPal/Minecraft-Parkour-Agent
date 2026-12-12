@@ -10,13 +10,13 @@ no Minecraft server and runs in under a minute.
 - `project.ipynb`: demo notebook: courses, observations, loads the trained models and runs them in our simulator, and reproduces the Minecraft results from data/.
 - `project.html`: the notebook with all cell outputs, saved as HTML.
 
-## data/ (4.7 MB in total)
+## data/ (4.6 MB in total)
 - `data/models/ppo_model.zip`: final PPO model (Stable-Baselines3), 802,816 steps of training in Minecraft.
 - `data/models/ppo_vecnormalize.pkl`: PPO's observation-normalization statistics, needed to run the PPO model.
 - `data/models/dqn_model.zip`: final DQN model (Stable-Baselines3), 800,000 steps of training in Minecraft.
 - `data/eval.csv`: final Minecraft evaluation, one row per agent and course (100 episodes each): success rate, returns, steps to goal, failure types.
 - `data/eval_episodes.csv`: the same evaluation, one row per episode (2,400 episodes).
-- `data/checkpoint_eval.csv`: Minecraft evaluation of PPO and DQN checkpoints every 100k training steps (20 episodes per course) plus the final models.
+- `data/checkpoint_eval.csv`: Minecraft evaluation of PPO and DQN checkpoints at 50k, 150k, ..., 750k training steps (20 episodes per course) plus the final models (100 episodes per course).
 - `data/training_curves.csv`: sample of the training logs: every 100th episode, with steps so far and success / return / length over the last 100 episodes.
 - `data/training_summary.csv`: per run: steps, wall-clock hours, steps per second, episodes, final and best success, steps to reach 50% and 80% success.
 
@@ -78,4 +78,4 @@ Minecraft server config (`src/server_config/`; the server itself is not included
 Other:
 - `src/requirements.txt`: Python packages and versions.
 - `src/pytest.ini`: pytest settings.
-- `src/README_repo.md`: our repository README: design (observation, actions, reward, courses), setup, and the commands for training and evaluation in Minecraft.
+- `src/README_repo.md`: our repository README: design (observation, actions, reward, courses), setup, and the commands for training and evaluation in Minecraft. The `runs/` (78 MB of checkpoints and logs) and `results/` folders it mentions are in our git repository, not in this zip; data/ holds the parts the notebook needs.
